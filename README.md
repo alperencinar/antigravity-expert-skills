@@ -1,6 +1,6 @@
 # Antigravity Expert Skills
 
-A premium suite of **23 custom agent skills** organized into dedicated category domains designed to automate and guide product development, mobile growth, game engineering, and software architecture workflows inside Google Antigravity and Claude Code workspace environments.
+A premium suite of **27 custom agent skills** organized into dedicated category domains designed to automate and guide product development, UI/UX design, mobile growth, game engineering, and software architecture workflows inside Google Antigravity and Claude Code workspace environments.
 
 These skills are located under the categorized `skills/` directory and mapped to the standard customization root at `.agents/skills/` and registered via `.agents/skills.json`. This structure enables clean repository organization on GitHub while remaining fully auto-discoverable by agent runtimes.
 
@@ -8,14 +8,15 @@ These skills are located under the categorized `skills/` directory and mapped to
 
 ## 🗂️ Categories Overview
 
-The skills are organized into five core functional domains:
+The skills are organized into six core functional domains:
 
 ```
 skills/
 ├── product-management/        # 12 skills: End-to-end Product Development Lifecycle (PDLC)
-├── growth-monetization/       #  2 skills: App Store Optimization, monetization & growth engines
+├── growth-monetization/       #  3 skills: App Store Optimization, Aha! Moment, monetization & growth engines
+├── design/                    #  2 skills: Staff UI/UX design systems, craft audits & anti-AI-slop gates
 ├── game-development/         #  5 skills: 3D assets, Unity mobile architecture & game UI/UX
-├── software-engineering/      #  4 skills: Clean architecture, tech stack & agent meta-tooling
+├── software-engineering/      #  5 skills: Clean backend/frontend architecture, tech stack & agent meta-tooling
 └── frontend-engineering/      #  4 skills: Specialized frontend ideation, research & architecture suite
 ```
 
@@ -63,9 +64,17 @@ graph TD
 | Skill Directory | Purpose | Key Trigger Keywords |
 |---|---|---|
 | 🚀 **[growth-pm](skills/growth-monetization/growth-pm)** | Mobile Growth Product Manager & Monetization framework: paywalls, onboarding, LinUCB & SKAN. | `growth audit`, `paywall optimization`, `retention loop` |
+| ✨ **[product-aha-moment-architecture](skills/growth-monetization/product-aha-moment-architecture)** | Mobile Aha! Moment activation loops & Apple/Google/FTC-compliant in-app review architecture. | `aha moment architecture`, `in-app review architecture`, `review prompt audit` |
 | 🖼️ **[product-aso-screenshot-creator](skills/growth-monetization/product-aso-screenshot-creator)** | Plan, structure, and generate high-converting, ASO-optimized App Store and Google Play screenshots. | `ASO screenshots`, `store graphics`, `screenshot layout` |
 
-### 3. 🎮 Game Development & 3D (`skills/game-development/`)
+### 3. 🎨 Design (`skills/design/`)
+
+| Skill Directory | Purpose | Key Trigger Keywords |
+|---|---|---|
+| 🎯 **[product-expert-ui-ux-designer](skills/design/product-expert-ui-ux-designer)** | Staff Product Designer methodology: JTBD, 5 UI Stack states, 8pt grids, OKLCH, W3C DTCG tokens & WCAG 2.2. | `expert ui ux design`, `staff product designer`, `design system tokens` |
+| 🛡️ **[product-ai-slop-design-checker](skills/design/product-ai-slop-design-checker)** | Uncompromising UI/UX craft & anti-AI-slop gatekeeper enforcing singular focus, tokens, and idiomatic copy. | `audit ui for ai slop`, `de-slop frontend`, `enforce human craft` |
+
+### 4. 🎮 Game Development & 3D (`skills/game-development/`)
 
 | Skill Directory | Purpose | Key Trigger Keywords |
 |---|---|---|
@@ -75,16 +84,17 @@ graph TD
 | 🏎️ **[mobile-3d-game-architect](skills/game-development/mobile-3d-game-architect)** | React Native + Three.js mobile 3D game architecture, 60fps render loop & memory management. | `rn threejs game`, `mobile 3d engine`, `expo three` |
 | 🕹️ **[mobile-game-ui-designer-developer](skills/game-development/mobile-game-ui-designer-developer)** | React Native + Three.js game UI/UX, responsive safe-area layout, HUD & touch controls. | `rn game ui`, `threejs hud`, `game canvas layout` |
 
-### 4. ⚙️ Software Engineering & Meta (`skills/software-engineering/`)
+### 5. ⚙️ Software Engineering & Meta (`skills/software-engineering/`)
 
 | Skill Directory | Purpose | Key Trigger Keywords |
 |---|---|---|
+| 🧱 **[product-backend-clean-architecture-development](skills/software-engineering/product-backend-clean-architecture-development)** | Clean Architecture & DDD for Supabase, PostgreSQL 16+, Hono Edge Functions, RLS InitPlan & RFC 9440 idempotency. | `develop backend feature`, `write supabase edge function`, `create postgres rls policy` |
 | 💻 **[product-frontend-clean-architecture-development](skills/software-engineering/product-frontend-clean-architecture-development)** | Write modular, clean, and scalable frontend code adhering to Clean Architecture principles. | `develop frontend screen`, `clean architecture component`, `modular structure` |
 | ⚙️ **[product-selecting-development-technology](skills/software-engineering/product-selecting-development-technology)** | Standalone developer/architect utility to select technology stack components and frameworks. | `tech stack`, `ADR`, `database selection` |
 | 🤖 **[product-sub-agent-creator](skills/software-engineering/product-sub-agent-creator)** | Decompose complex features and refactorings across coordinated parallel subagents. | `subagent orchestration`, `parallel agents`, `task division` |
 | 🔧 **[product-antigravity-skill-activate](skills/software-engineering/product-antigravity-skill-activate)** | Meta-skill to configure, register, and activate custom skills in Antigravity. | `activate skill`, `configure skill`, `register skill` |
 
-### 5. 💻 Frontend Engineering (`skills/frontend-engineering/`)
+### 6. 💻 Frontend Engineering (`skills/frontend-engineering/`)
 
 | Skill Directory | Purpose | Key Trigger Keywords |
 |---|---|---|

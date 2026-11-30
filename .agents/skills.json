@@ -1,6 +1,12 @@
 {
   "entries": [
     {
+      "path": "skills/design/product-ai-slop-design-checker"
+    },
+    {
+      "path": "skills/design/product-expert-ui-ux-designer"
+    },
+    {
       "path": "skills/frontend-engineering/product-brainstorming"
     },
     {
@@ -29,6 +35,9 @@
     },
     {
       "path": "skills/growth-monetization/growth-pm"
+    },
+    {
+      "path": "skills/growth-monetization/product-aha-moment-architecture"
     },
     {
       "path": "skills/growth-monetization/product-aso-screenshot-creator"
@@ -71,6 +80,9 @@
     },
     {
       "path": "skills/software-engineering/product-antigravity-skill-activate"
+    },
+    {
+      "path": "skills/software-engineering/product-backend-clean-architecture-development"
     },
     {
       "path": "skills/software-engineering/product-frontend-clean-architecture-development"
