@@ -27,9 +27,10 @@ Bu alt uzmanlık yeteneği; Clean Architecture'ın **Sunum Katmanı (Presentatio
    * Hiçbir UI bileşeni doğrudan API çağrısı (`fetch`, `axios`), Supabase sorgusu veya ham DTO dönüşümü yapamaz. Tüm veri akışı Domain/Infra katmanından (`useCustomHook`) veya props üzerinden aktarılmalıdır.
 2. **Orchestrator / Child Ayrımı:**
    * Çok adımlı akışlarda (onboarding, checkout, form wizard) alt bileşenler bağımsız global navigasyonu (`router.push`) tetikleyemez. Olaylar `onSubmit(data)` veya `onComplete` callback'leri ile **Parent Orchestrator** bileşenine iletilir.
-3. **Bilişsel Karmaşıklık & Satır Sınırı:**
-   * Dosyalar maksimum **200 satır** ile sınırlandırılmalıdır.
-   * **Cognitive Complexity (SonarJS) $\le 15$**, **Cyclomatic Complexity $\le 12$** ve mantıksal yuvalama derinliği $\le 3$ olmalıdır.
+3. **Bilişsel Karmaşıklık & Esnek Satır Rehberi (Complexity-First):**
+   * **Hard Limitler:** **Cognitive Complexity (SonarJS) $\le 15$**, **Cyclomatic Complexity $\le 12$**, mantıksal yuvalama derinliği $\le 3$ ve **Single Responsibility** (1 iş = 1 dosya) zorunludur.
+   * **Soft Advisory (Satır Rehberi):** **~200 satır** ideal hedeftir; **300+ satır** bölme gerekip gerekmediğinin gözden geçirildiği review noktasıdır. Tek sorumluluk taşıyan ve karmaşıklığı düşük bir bileşen/hook sırf satır sayısı yüzünden yapay olarak bölünmez.
+   * **Muafiyetler:** Test dosyaları, şema/tip tanımları ve generated code satır sınırından muaftır.
 4. **İnce Route Adaptörü Kuralı (Thin Route Adapters):**
    * Expo Router veya Next.js App Router altındaki sayfa dosyaları (`app/**/*.tsx`) **30 satırı geçemez**. Bu dosyalar yalnızca URL parametrelerini okuyan ve Feature Orchestrator'a prop aktaran birer adaptördür; doğrudan CSS/stil veya ekran mantığı barındıramaz.
 5. **Headless & Semantik Token Zorunluluğu:**
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
 ---
 
 ### 2.2. "Shotgun Surgery" Önleme: Logic-First Extraction
-Bileşen 150 satırı aştığında körü körüne 5 küçük JSX dosyasına bölünmez (birlikte değişen şeylerin parçalanması "Shotgun Surgery" anti-pattern'ine yol açar).
+Bileşen büyüdüğünde (~200+ satır) körü körüne 5 küçük JSX dosyasına bölünmez (birlikte değişen şeylerin parçalanması "Shotgun Surgery" anti-pattern'ine yol açar).
 * **Adım 1:** Hesaplama ve yan etkiler bir **Custom Hook**'a (`useFeatureLogic.ts`) taşınır.
 * **Adım 2:** Veri dönüşümleri saf fonksiyonlara (`formatters.ts`) taşınır.
 * **Adım 3:** Yalnızca bağımsız re-render sınırı veya tekrar kullanılabilirlik gerektiren yapraklar izole bileşene dönüştürülür.
@@ -176,7 +177,7 @@ Ham renk paleti sınıfları kısıtlanır, yalnızca semantik token sınıflar�
 
 Sunum katmanında herhangi bir kod yazılmadan veya incelenmeden önce aşağıdaki maddeler doğrulanmalıdır:
 
-* [ ] **Bileşen Boyutu & Karmaşıklık:** Dosya $\le 200$ satır mı? Cognitive Complexity $\le 15$ mi?
+* [ ] **Karmaşıklık & Tek Sorumluluk:** Cognitive Complexity $\le 15$, Cyclomatic Complexity $\le 12$ ve tek sorumluluk korunuyor mu? (300+ satırsa bölme ihtiyacı gözden geçirildi mi?)
 * [ ] **Orchestrator İzolasyonu:** Alt bileşenler navigatörü doğrudan tetiklemek yerine `onSubmit` / `onAction` callback'i mi kullanıyor?
 * [ ] **Route Adapter:** `app/` altındaki sayfa dosyası 30 satırın altında ve yalnızca parametre eşleme mi yapıyor?
 * [ ] **Headless & A11y:** Modal/Dropdown/Tabs bileşenlerinde Radix UI veya Base UI primitifleri kullanıldı mı (Focus Trap, Esc desteği, ARIA rolleri)?

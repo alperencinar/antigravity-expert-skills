@@ -27,7 +27,7 @@ Geliştirilecek özelliğin veya refactoring ihtiyacının kapsamına göre aşa
 
 | Alt Uzmanlık Skilli | Kapsam ve Temel Sorumluluk | Göreli Bağlantı |
 |---|---|---|
-| 🖥️ **Presentation Layer** | Router ve Screen ayrımı, Pure UI (Dumb) bileşenler, 150 satır kuralı, Orchestrator deseni ve Headless UI. | [frontend-layer-presentation](subskills/frontend-layer-presentation/SKILL.md) |
+| 🖥️ **Presentation Layer** | Router ve Screen ayrımı, Pure UI (Dumb) bileşenler, Complexity-First modülerlik, Orchestrator deseni ve Headless UI. | [frontend-layer-presentation](subskills/frontend-layer-presentation/SKILL.md) |
 | 🧠 **Domain Layer** | Saf TypeScript modelleri, Zod şemaları, framework-bağımsız use case fonksiyonları ve XState durum makineleri. | [frontend-layer-domain](subskills/frontend-layer-domain/SKILL.md) |
 | 🔌 **Infrastructure Layer** | API Repositories, DTO-to-Domain mappers, Supabase adaptörleri ve donanımsal/güvenli depolama. | [frontend-layer-infrastructure](subskills/frontend-layer-infrastructure/SKILL.md) |
 | 🔄 **State Orchestration** | State unbundling: Server State (TanStack Query), Client State (Zustand), URL State (`nuqs`) ve Form Actions. | [frontend-state-orchestration](subskills/frontend-state-orchestration/SKILL.md) |
@@ -38,8 +38,10 @@ Geliştirilecek özelliğin veya refactoring ihtiyacının kapsamına göre aşa
 
 ## 🚫 2. KRİTİK MİMARİ KISITLAMALAR (MANDATORY & STRICT)
 
-### A. 150 Satır Kuralı ve Monolitik Bileşen Yasağı
-* 150–200 satırı aşan veya birden fazla mantıksal alt görünümü (adım adım wizard, sekmeler, koşullu paneller) barındıran bileşenlerin tek dosyada tutulması kesinlikle yasaktır.
+### A. Complexity-First Modülerlik ve Monolitik Bileşen Yasağı
+* **Asıl Kural (Hard Limit):** Dosyayı satır sayısı yüzünden değil, **ikinci bir sorumluluk** üstlendiğinde veya bilişsel karmaşıklık (**Cognitive Complexity $\le 15$**, **Cyclomatic Complexity $\le 12$**) aşıldığında böl. Birden fazla mantıksal alt görünümü (adım adım wizard, sekmeler, koşullu paneller) barındıran bileşenlerin tek dosyada tutulması yasaktır.
+* **Esnek Satır Rehberi (Soft Advisory):** ~200 satır ideal hedeftir; **300+ satırda** bölme ihtiyacı gözden geçirilir (review noktası). Tek bir sorumluluk taşıyan ve karmaşıklığı düşük dosyalar sırf satır sayısı yüzünden yapay olarak parçalanmaz (*Shotgun Surgery* anti-pattern'ini önlemek için).
+* **Muafiyetler:** Test dosyaları, Zod/TypeScript şema ve tip tanımları ile generated code için satır limiti uygulanmaz.
 * Ekranlar bir **Parent Orchestrator** (sadece state ve akışı yöneten) ve `steps/` veya `components/` altında toplanan **Atomic Child Components** şeklinde ayrıştırılmalıdır.
 
 ### B. Zorunlu Ön Denetim Fazı (Audit Before Coding)
@@ -89,6 +91,6 @@ Geliştirici veya agent bir ekran/modül inşa ederken şu sırayı takip eder:
 1. **Domain Tanımla:** [frontend-layer-domain](subskills/frontend-layer-domain/SKILL.md) ile Zod şemasını ve iş mantığı kurallarını saf TypeScript olarak yaz ve test et.
 2. **Altyapıyı Bağla:** [frontend-layer-infrastructure](subskills/frontend-layer-infrastructure/SKILL.md) ile Repository arayüzünü ve DTO mapper'ı oluştur.
 3. **Durumu Orkestre Et:** [frontend-state-orchestration](subskills/frontend-state-orchestration/SKILL.md) ile TanStack Query / Zustand bağlantısını kur.
-4. **Sunumu İnşa Et:** [frontend-layer-presentation](subskills/frontend-layer-presentation/SKILL.md) ile Orchestrator ve Pure UI bileşenlerini 150 satır kuralına uygun yaz.
+4. **Sunumu İnşa Et:** [frontend-layer-presentation](subskills/frontend-layer-presentation/SKILL.md) ile Orchestrator ve Pure UI bileşenlerini Complexity-First ve tek sorumluluk prensibine uygun yaz.
 5. **Ergonomi ve Performansı Denetle:** [frontend-performance-ergonomics](subskills/frontend-performance-ergonomics/SKILL.md) ile liste sanallaştırma, keyboard ve safe area entegrasyonunu doğrula.
 6. **Kalite ve Güvenlik Testlerini Koş:** [frontend-quality-security-tooling](subskills/frontend-quality-security-tooling/SKILL.md) ile Vitest/MSW testlerini yaz ve güvenlik kontrollerini tamamla.
