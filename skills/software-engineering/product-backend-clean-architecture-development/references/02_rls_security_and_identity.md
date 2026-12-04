@@ -84,18 +84,18 @@ CREATE POLICY "credit_cards_authenticated_isolation" ON public.credit_cards
 ```
 
 ### 2.3 Breaking Infinite Recursion via `SECURITY DEFINER`
-When an RLS policy references another table (e.g. shared household budgets), reciprocal queries cause infinite recursion. Solve this by isolating cross-table checks inside a `SECURITY DEFINER` function with pinned `search_path`:
+When an RLS policy references another table (e.g. shared household budgets), reciprocal queries cause infinite recursion. Solve this by isolating cross-table checks inside a `SECURITY DEFINER` function with an **empty** `search_path` and schema-qualified names (a non-empty path lets an object created in another schema shadow yours):
 
 ```sql
 CREATE OR REPLACE FUNCTION public.is_household_member(p_household_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 STABLE
 AS $$
   SELECT EXISTS (
-    SELECT 1 FROM household_members
+    SELECT 1 FROM public.household_members
     WHERE household_id = p_household_id
       AND user_id = (SELECT auth.uid())
   );
@@ -107,7 +107,7 @@ CREATE POLICY "household_transactions_access" ON public.transactions
   USING (
     user_id = (SELECT auth.uid())
     OR
-    (household_id IS NOT NULL AND is_household_member(household_id))
+    (household_id IS NOT NULL AND public.is_household_member(household_id))
   );
 ```
 
@@ -122,6 +122,7 @@ CREATE OR REPLACE FUNCTION public.custom_access_token_hook(event JSONB)
 RETURNS JSONB
 LANGUAGE plpgsql
 STABLE
+SET search_path = ''
 AS $$
 DECLARE
   claims JSONB;
@@ -182,43 +183,98 @@ const { data, error } = await supabase.auth.linkIdentity({
 ```
 
 ### 4.3 Deterministic Account Merging RPC (Fallback Path)
-If the user logs into an existing distinct account, execute an atomic server-side merge procedure to transfer records and deactivate the anonymous guest:
+If the user logs into an existing distinct account, execute an atomic server-side merge procedure to transfer records and deactivate the anonymous guest.
+
+> **Security (IDOR):** The merge RPC must **never** take the source user id from the client. A `SECURITY DEFINER` function that accepts `p_anonymous_user_id` and only checks that the caller is the target lets any signed-in user pass someone else's UUID and take over their records. The source account is proven with a **single-use merge token** minted by the guest session itself.
 
 ```sql
-CREATE OR REPLACE FUNCTION public.rpc_merge_anonymous_account(
-  p_anonymous_user_id UUID,
-  p_target_user_id UUID
-)
+-- Single-use proof that the caller once controlled the guest session
+CREATE TABLE public.account_merge_tokens (
+  token_hash TEXT PRIMARY KEY, -- SHA-256 of the secret; the secret itself is never stored
+  anonymous_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '10 minutes'),
+  consumed_at TIMESTAMPTZ NULL
+);
+-- No policies on purpose: reachable only through the two RPCs below.
+ALTER TABLE public.account_merge_tokens ENABLE ROW LEVEL SECURITY;
+
+-- Step 1: called WHILE STILL SIGNED IN AS THE GUEST, before signing in to the existing account
+CREATE OR REPLACE FUNCTION public.rpc_create_account_merge_token()
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id UUID := (SELECT auth.uid());
+  v_secret TEXT := encode(extensions.gen_random_bytes(32), 'hex');
+BEGIN
+  IF v_user_id IS NULL
+     OR COALESCE(((SELECT auth.jwt()) ->> 'is_anonymous')::boolean, FALSE) IS NOT TRUE THEN
+    RAISE EXCEPTION 'Only an anonymous session can mint a merge token' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.account_merge_tokens (token_hash, anonymous_user_id)
+  VALUES (encode(extensions.digest(v_secret, 'sha256'), 'hex'), v_user_id);
+
+  RETURN v_secret; -- the client keeps it in memory only and hands it to step 2
+END;
+$$;
+
+-- Step 2: called AFTER signing in to the existing permanent account
+CREATE OR REPLACE FUNCTION public.rpc_merge_anonymous_account(p_merge_token TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
+  v_target_user_id UUID := (SELECT auth.uid());
+  v_anonymous_user_id UUID;
   v_transferred_cards INT;
   v_transferred_txs INT;
 BEGIN
-  -- Security: caller must be target user
-  IF (SELECT auth.uid()) != p_target_user_id THEN
+  -- Security 1: the caller is a signed-in, permanent (non-anonymous) account
+  IF v_target_user_id IS NULL
+     OR COALESCE(((SELECT auth.jwt()) ->> 'is_anonymous')::boolean, FALSE) THEN
     RAISE EXCEPTION 'Unauthorized account merge attempt' USING ERRCODE = '42501';
+  END IF;
+
+  -- Security 2: the source account comes from the single-use token, never from a client-supplied id
+  UPDATE public.account_merge_tokens
+  SET consumed_at = NOW()
+  WHERE token_hash = encode(extensions.digest(p_merge_token, 'sha256'), 'hex')
+    AND consumed_at IS NULL
+    AND expires_at > NOW()
+  RETURNING anonymous_user_id INTO v_anonymous_user_id;
+
+  IF v_anonymous_user_id IS NULL THEN
+    RAISE EXCEPTION 'Invalid, expired or already used merge token' USING ERRCODE = '42501';
+  END IF;
+
+  -- Security 3: the source must still be an anonymous account, so a permanent account can never be drained
+  IF v_anonymous_user_id = v_target_user_id OR NOT EXISTS (
+    SELECT 1 FROM auth.users WHERE id = v_anonymous_user_id AND is_anonymous IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'Merge source is not an anonymous account' USING ERRCODE = '42501';
   END IF;
 
   -- 1. Transfer Credit Cards
   UPDATE public.credit_cards
-  SET user_id = p_target_user_id, updated_at = NOW()
-  WHERE user_id = p_anonymous_user_id;
+  SET user_id = v_target_user_id, updated_at = NOW()
+  WHERE user_id = v_anonymous_user_id;
   GET DIAGNOSTICS v_transferred_cards = ROW_COUNT;
 
   -- 2. Transfer Transactions
   UPDATE public.transactions
-  SET user_id = p_target_user_id, updated_at = NOW()
-  WHERE user_id = p_anonymous_user_id;
+  SET user_id = v_target_user_id, updated_at = NOW()
+  WHERE user_id = v_anonymous_user_id;
   GET DIAGNOSTICS v_transferred_txs = ROW_COUNT;
 
   -- 3. Deactivate Anonymous Profile
   UPDATE public.profiles
-  SET is_active = FALSE, merged_into_user_id = p_target_user_id, updated_at = NOW()
-  WHERE id = p_anonymous_user_id;
+  SET is_active = FALSE, merged_into_user_id = v_target_user_id, updated_at = NOW()
+  WHERE id = v_anonymous_user_id;
 
   RETURN jsonb_build_object(
     'status', 'success',
@@ -227,4 +283,18 @@ BEGIN
   );
 END;
 $$;
+
+REVOKE EXECUTE ON FUNCTION public.rpc_create_account_merge_token() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.rpc_merge_anonymous_account(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rpc_create_account_merge_token() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.rpc_merge_anonymous_account(TEXT) TO authenticated;
+```
+
+```typescript
+// 1) Still the guest: mint the proof
+const { data: mergeToken } = await supabase.rpc('rpc_create_account_merge_token');
+// 2) Sign in to the existing account (the session now belongs to the permanent user)
+await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
+// 3) Redeem. Keep mergeToken in memory only: never in storage, logs or a URL.
+await supabase.rpc('rpc_merge_anonymous_account', { p_merge_token: mergeToken });
 ```

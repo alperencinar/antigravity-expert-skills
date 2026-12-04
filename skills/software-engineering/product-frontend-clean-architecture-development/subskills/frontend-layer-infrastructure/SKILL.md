@@ -35,7 +35,8 @@ Bu alt uzmanlık yeteneği; Clean Architecture'ın **Altyapı ve Veri Katmanı (
 5. **Geri Alma Garantili (Rollback) Optimistic UI:**
    * Anlık UI güncellemelerinde (beğeni, sepet artırımı), `onMutate` aşamasında önbellek snapshot'ı alınmalı ve `onError` durumunda deterministik olarak geri yüklenmelidir.
 6. **Web ve Mobil Güvenli Depolama Standartları:**
-   * Web tarafında hassas JWT/Refresh token'lar `localStorage`'da ASLA saklanamaz (XSS riski); BFF mimarisi ve `HttpOnly; Secure; SameSite=Strict` çerezleri zorunludur.
+   * **Sunuculu web (Profil A):** Hassas JWT/Refresh token'lar `localStorage`'da ASLA saklanamaz (XSS riski); BFF mimarisi ve `HttpOnly; Secure; SameSite=Strict` çerezleri zorunludur.
+   * **Statik web / SPA / Capacitor (Profil B):** Sunucu olmadığı için BFF ve `HttpOnly` çerez kurulamaz; oturumu kimlik sağlayıcının istemci SDK'sı yönetir (ör. `supabase-js`). Bu profilde zorunlu olanlar: kısa ömürlü access token + refresh token rotasyonu, katı CSP ve sıfır üçüncü taraf script, uygulama kodunun token'ı elle okuyup başka bir yere yazmaması ve tüm yetkilendirmenin sunucuda (RLS / RPC) yapılması. Capacitor'da oturum deposu olarak Keychain / Keystore tabanlı güvenli depolama eklentisi kullanılır.
    * Mobil/Expo tarafında `AsyncStorage` yerine donanımsal `expo-secure-store` ve şifreli `react-native-mmkv` hibrit modeli kullanılmalıdır.
 
 ---
@@ -236,7 +237,7 @@ export async function getSecureStorage(): Promise<MMKV> {
 | :--- | :--- | :--- |
 | **DTO Sızıntısı (Leaky DTOs)** | Backend bir alanı değiştirdiğinde 40 UI bileşeni kırılır. | ACL Data Mapper sınıfı ile DTO'yu saf Domain Entity'sine çevirin. |
 | **`useApi<T>` Jenerik Tuzağı** | TanStack Query'nin `select`, `staleTime`, `queryFn` ve tip çıkarımını baltalar. | Hiyerarşik `queryOptions` ve Query Key Factory kullanın. |
-| **`localStorage`'da JWT Tutulması** | XSS veya 3. parti scriptler ile token'lar tek satırda çalınabilir. | Web'de BFF HttpOnly çerezleri; mobilde `expo-secure-store` kullanın. |
+| **`localStorage`'da JWT Tutulması** | XSS veya 3. parti scriptler ile token'lar tek satırda çalınabilir. | Sunuculu web'de BFF HttpOnly çerezleri; statik web / Capacitor'da SDK yönetimli oturum + katı CSP + sunucu tarafı yetkilendirme; mobilde `expo-secure-store` kullanın. |
 | **Paralel 401 Fırtınası** | 5 paralel istek aynı anda refresh atarak oturum iptaline yol açar. | Single-Flight Promise Memoization ile tek bir yenileme isteği işletin. |
 | **Rollback'siz Optimistic UI** | Ağ hatasında ekran yanlış durumu göstermeye devam eder. | `onMutate (snapshot)` ve `onError (rollback)` ikilisini zorunlu kılın. |
 
@@ -249,5 +250,5 @@ export async function getSecureStorage(): Promise<MMKV> {
 - [ ] 401 durumunda paralel isteklerin hepsi tek bir refresh promise'ine bağlanıyor.
 - [ ] TanStack Query sorguları `queryOptions` ve hiyerarşik Query Key Factory ile tanımlanmış.
 - [ ] Optimistic update yapılan tüm mutasyonlarda hata durumunda snapshot geri yükleme (rollback) mevcut.
-- [ ] Web tarafında `localStorage` içinde oturum token'ı bulunmuyor (BFF HttpOnly çerezi aktif).
+- [ ] Profil A: `localStorage` içinde oturum token'ı bulunmuyor (BFF HttpOnly çerezi aktif). Profil B: oturumu yalnızca SDK yönetiyor, uygulama kodu token'ı elle saklamıyor veya kopyalamıyor ve yetkilendirme sunucuda.
 - [ ] Mobil/Expo tarafında `AsyncStorage` kullanılmıyor; donanımsal Keychain/Keystore ve AES şifreli MMKV kullanılıyor.

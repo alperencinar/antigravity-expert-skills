@@ -35,7 +35,8 @@ Bu alt uzmanlık yeteneği; 2025–2026 kurumsal test piramidini (Testing Trophy
    * Dinamik HTML enjeksiyonlarında düz string kullanımı yasaktır; `DOMPurify` bir W3C **Trusted Types API** politikasına bağlanarak `TrustedHTML` üretilmelidir.
 5. **Nonce-Tabanlı Strict CSP v3:**
    * SSR / Next.js çıktılarında `'unsafe-inline'` ve `'unsafe-eval'` yasaktır. İstek başına kriptografik bir nonce üretilerek `'strict-dynamic'` CSP v3 başlığı uygulanmalıdır.
-6. **SSR & RSC Veri Sızıntısı Yasağı:**
+   * **Statik export / SPA / Capacitor (Profil B):** `middleware` ve istek başına nonce yoktur. CSP, barındırma katmanının yanıt başlıklarıyla (Capacitor'da `<meta http-equiv="Content-Security-Policy">`) ve derleme sırasında hesaplanan **hash tabanlı** `script-src` ile verilir; `'unsafe-eval'` yine yasaktır.
+6. **SSR & RSC Veri Sızıntısı Yasağı (yalnızca Profil A — sunuculu web):**
    * Sunucu sırları `server-only` modül yalıtımı ve React 19 Taint API (`experimental_taintObjectReference`) ile korunmalı; istemci bileşenlerine asla ham veritabanı modelleri geçirilmemeli, yalnızca katı DTO'lar aktarılmalıdır.
 7. **Performans Bütçesi & PR Blocking:**
    * Her PR `@size-limit/preset-app` ile denetlenmeli; belirlenen JavaScript chunk bütçesini aşan değişiklikler CI aşamasında engellenmelidir.
@@ -147,7 +148,9 @@ export const safeHtmlPolicy = (() => {
 })();
 ```
 
-### D. Next.js Nonce Tabanlı Strict CSP v3 Middleware
+### D. Next.js Nonce Tabanlı Strict CSP v3 Middleware (yalnızca Profil A — sunuculu web)
+
+> Statik export / SPA / Capacitor projelerinde bu dosya **oluşturulmaz** (`middleware` statik derlemede çalışmaz). O profilde CSP, barındırma başlıkları veya `<meta http-equiv>` ile hash tabanlı verilir (bkz. madde 5).
 
 ```typescript
 // middleware.ts
@@ -212,7 +215,7 @@ export function middleware(request: NextRequest) {
 | **`global.fetch = vi.fn()`** | HTTP header ve serialization doğrulamalarını atlar; kırılgan sahte sözleşmeler üretir. | Ağ seviyesinde çalışan MSW v2 handler'ları kullanın. |
 | **Bileşen State'ini Test Etmek** | Refactoring sırasında testlerin bozulmasına yol açar (false negatives). | `getByRole` ile kullanıcının gördüğü çıktıyı doğrulayın. |
 | **Playwright'ta `waitForTimeout`** | CI sürelerini uzatır ve ağ dalgalanmalarında flakiness yaratır. | Dahili auto-waiting ve `expect(locator).toBeVisible()` kullanın. |
-| **CSP'de `'unsafe-inline'`** | Tüm XSS koruma kalkanını tamamen işlevsiz kılar. | Nonce-tabanlı Strict CSP v3 ve `'strict-dynamic'` kullanın. |
+| **CSP'de `'unsafe-inline'`** | Tüm XSS koruma kalkanını tamamen işlevsiz kılar. | Sunuculu web'de nonce-tabanlı Strict CSP v3 ve `'strict-dynamic'`; statik web / Capacitor'da hash tabanlı CSP kullanın. |
 | **Server Modellerini Client'a Taşımak** | Parola hash'leri ve Stripe müşteri ID'leri istemci bundle'ına sızar. | `server-only`, React 19 Taint API ve DAL DTO projeksiyonları kullanın. |
 
 ---
@@ -224,7 +227,7 @@ export function middleware(request: NextRequest) {
 - [ ] Ağ çağrıları MSW v2 ile mock'lanmış; `global.fetch = vi.fn()` bulunmuyor.
 - [ ] Playwright E2E testlerinde keyfi bekleme (`sleep`) yok; oturumlar `storageState` ile korunuyor.
 - [ ] Dinamik HTML render eden yerlerde DOMPurify + Trusted Types politikası uygulanıyor.
-- [ ] Next.js SSR'da nonce-tabanlı Strict CSP v3 devrede (`'unsafe-inline'` yok).
+- [ ] Profil A: nonce-tabanlı Strict CSP v3 devrede. Profil B: hash tabanlı CSP barındırma başlığı veya `<meta>` ile devrede. (İkisinde de script için `'unsafe-inline'` yok.)
 - [ ] Sunucu modelleri `server-only` ve React 19 Taint API ile korunuyor; yalnızca DTO'lar aktarılıyor.
 - [ ] Kod formatlama ve linting Biome 2.x ile yürütülüyor.
 - [ ] CI pipeline'ında `@size-limit/preset-app` paket bütçesi denetimi aktif.

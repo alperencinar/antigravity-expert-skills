@@ -1,6 +1,6 @@
 ---
 name: product-backend-clean-architecture-development
-description: Use clean architecture, domain-driven design (DDD), and modern Supabase/PostgreSQL patterns to build modular, high-performance, and mathematically deterministic backend systems. Enforces strict layering, subquery RLS optimization, atomic PL/pgSQL RPC transactions, offline-first monotonic sync, pgmq event-driven messaging, and RFC 9440 idempotency.
+description: Use clean architecture, domain-driven design (DDD), and modern Supabase/PostgreSQL patterns to build modular, high-performance, and mathematically deterministic backend systems. Enforces strict layering, subquery RLS optimization, atomic PL/pgSQL RPC transactions, offline-first monotonic sync, pgmq event-driven messaging, and Idempotency-Key header idempotency (IETF draft-ietf-httpapi-idempotency-key-header).
 category: development
 triggers:
   - develop backend feature
@@ -19,6 +19,15 @@ user-invocable: true
 To guide the creation, refactoring, and maintenance of clean, modular, scalable, and mathematically deterministic backend architectures using **Supabase**, **PostgreSQL 16+**, and **Deno Edge Functions (Hono v4)**. 
 
 This skill enforces strict Clean Architecture and Domain-Driven Design (DDD) principles, eliminating the traditional pitfalls of Backend-as-a-Service (BaaS) platforms: leaky PostgREST builder abstractions, untestable SQL-embedded business logic, cold-start latency spikes, race conditions in multi-table financial operations, and $O(N)$ sequential scan vulnerabilities in Row Level Security (RLS).
+
+---
+
+## Applicability & Precedence
+
+*   **Host project rules win.** When the project's own instructions (`CLAUDE.md`, `AGENTS.md`, rule files, lint config) define limits, stack or folder layout, follow them over this skill and report the conflict instead of silently choosing.
+*   **Reference stack, not a mandate.** Hono v4, Drizzle ORM, PowerSync and `pgmq` are the reference implementation. Do not add any of them to a project that has not adopted them without asking first.
+*   **RPC-first profile** (static export, SPA, Capacitor or mobile client that calls PostgREST RPC plus a few Edge Functions, with no long-lived API server): laws 2, 3, 4, 6 and 7 apply as written; law 3 is satisfied by PL/pgSQL `rpc_*` functions alone; laws 1 and 5 apply only to the Edge Functions that actually exist.
+*   **SQL security baseline for every example in this skill:** `SECURITY DEFINER` functions use `SET search_path = ''` with fully schema-qualified object names; every table in an exposed schema has RLS enabled; and a function never trusts a client-supplied user id — identity comes from `auth.uid()` or a server-issued single-use token.
 
 ---
 
@@ -63,7 +72,8 @@ Every backend component, edge function, database schema, and migration must stri
 *   **PostgreSQL Persistence:** Use `NUMERIC(18, 4)` for high-precision financial balances or integer columns (`amount_minor` / `cents` / `kuruş`).
 *   **Domain Value Object:** All monetary operations must pass through an immutable `Money` Value Object enforcing minor-unit integer arithmetic and ISO 4217 currency matching.
 
-### 7. RFC 9440 Idempotency Keys on All Mutations
+### 7. `Idempotency-Key` on All Mutations (IETF Draft)
+*   **Standard:** The `Idempotency-Key` header is specified by the IETF Internet-Draft `draft-ietf-httpapi-idempotency-key-header`; it is not an RFC yet (RFC 9440 is the unrelated `Client-Cert` header). A missing key returns `400`, a key reused with a different payload returns `422`, a concurrent duplicate returns `409`.
 *   **Network Partition Resilience:** Every state-mutating HTTP endpoint (`POST`, `PUT`, `PATCH`) and RPC function must accept a mandatory `Idempotency-Key` UUID header.
 *   **State Machine:** Keys must be tracked via an atomic state machine (`IN_FLIGHT` $\rightarrow$ `COMMITTED` / `FAILED`) in PostgreSQL. Duplicate requests with the same key must return the cached response without re-executing mutations.
 
@@ -160,7 +170,7 @@ When executing tasks under this skill, identify and adopt the appropriate sub-sp
 
 ### 7. Idempotency & Zero-Downtime Migrations Specialist (`idempotency-migrations`)
 *   **Domain:** Network retry safety, transactional idempotency, and non-blocking database schema evolution.
-*   **Standards:** RFC 9440 idempotency keys with SHA-256 payload hashing, 4-step expand-and-contract column additions, and `-- supabase:no-transaction` concurrent indexing.
+*   **Standards:** `Idempotency-Key` (IETF draft) with SHA-256 payload fingerprinting and mismatch rejection, 4-step expand-and-contract column additions, and `-- supabase:no-transaction` concurrent indexing.
 *   **Reference:** [`references/05_idempotency_and_migrations.md`](references/05_idempotency_and_migrations.md)
 
 ---
@@ -209,7 +219,7 @@ Before declaring any backend task complete, verify against this strict checklist
 3. **RLS Performance Audit:** Does every RLS policy use `(SELECT auth.uid())` instead of naked `auth.uid()`? Does every filtered column have a B-tree index?
 4. **ACID Boundary Audit:** Are all multi-table mutations enclosed in PL/pgSQL RPC stored procedures with `FOR UPDATE` row locks?
 5. **Money Precision Audit:** Are all monetary values typed as `NUMERIC(18, 4)` in SQL and handled as integer minor units via `Money` in TypeScript?
-6. **Idempotency Audit:** Do mutating endpoints enforce RFC 9440 idempotency keys with replay guarantees?
+6. **Idempotency Audit:** Do mutating endpoints enforce `Idempotency-Key` (IETF draft) with replay guarantees and rejection of a key reused with a different payload?
 7. **Zero-Downtime Migration Audit:** Do index creations use `CONCURRENTLY`? Are new `NOT NULL` columns added via the 4-step validate pattern?
 
 ---
@@ -220,4 +230,4 @@ Before declaring any backend task complete, verify against this strict checklist
 *   [RLS Security, Subqueries & Identity Transition](references/02_rls_security_and_identity.md)
 *   [ACID Transactions, PL/pgSQL RPC & Ledgers](references/03_acid_transactions_and_ledger.md)
 *   [Offline-First Delta Sync, Queues & Events](references/04_offline_first_sync_and_events.md)
-*   [RFC 9440 Idempotency & Zero-Downtime Migrations](references/05_idempotency_and_migrations.md)
+*   [Idempotency-Key & Zero-Downtime Migrations](references/05_idempotency_and_migrations.md)

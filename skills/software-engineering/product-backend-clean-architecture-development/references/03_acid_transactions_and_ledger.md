@@ -44,7 +44,7 @@ CREATE OR REPLACE FUNCTION public.rpc_record_transaction(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = '' -- empty path: every object below is schema-qualified
 AS $$
 DECLARE
   v_user_id UUID := (SELECT auth.uid());

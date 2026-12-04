@@ -1,6 +1,6 @@
 ---
 name: product-frontend-clean-architecture-development
-description: Use this skill as the master frontend architecture orchestrator to guide, design, and refactor React, React Native, and Expo applications according to Clean Architecture principles, Feature-Sliced Design, and strict separation of presentation, domain, and infrastructure layers.
+description: Use this skill as the master frontend architecture orchestrator to guide, design, and refactor React, Next.js (server-rendered or static export / Capacitor), React Native, and Expo applications according to Clean Architecture principles, Feature-Sliced Design, and strict separation of presentation, domain, and infrastructure layers.
 category: development
 triggers:
 - develop frontend screen
@@ -18,6 +18,21 @@ Bu skill; modern web, mobil (React Native / Expo) ve çapraz platform frontend p
 Projeyi 3 temel mimari katmana ve 6 alt uzmanlık alanına bölerek monolitik bileşenleri engeller, iş mantığını saf tutar ve yüksek performanslı, test edilebilir sistemler inşa eder.
 
 Master Araştırma Raporu: [senior_frontend_architecture_and_competencies_master_report.md](researches/senior_frontend_architecture_and_competencies_master_report.md)
+
+---
+
+## 🧭 0. Uygulanabilirlik: Platform ve Render Profili (Önce Bunu Belirle)
+
+Kod yazmadan önce projenin profilini tespit et; kurallar profile göre uygulanır. **Projenin kendi kuralları (`CLAUDE.md`, `AGENTS.md`, kural dosyaları, lint ayarı) bu skill ile çelişirse proje kuralı geçerlidir**; çelişkiyi sessizce çözme, raporla.
+
+| Profil | Nasıl anlaşılır | Bu profilde GEÇERSİZ kurallar | Yerine |
+|---|---|---|---|
+| **A. Sunuculu web** (Next.js SSR / RSC, BFF) | `output: 'export'` yok; `middleware`, route handler veya Server Action var | React Native / Expo maddeleri | — |
+| **B. Statik web / SPA / Capacitor** | `output: 'export'`, Vite SPA veya Capacitor WebView; çalışan bir Node sunucusu yok | BFF + `HttpOnly` çerez zorunluluğu, `middleware` ile nonce CSP, `server-only` / Taint API, Server Action, React Native / Expo maddeleri | Oturumu istemci SDK'sı yönetir; asıl güvenlik sınırı sunucudaki yetkilendirmedir (ör. RLS + RPC). CSP, barındırma başlıkları veya `<meta http-equiv>` ile **hash tabanlı** verilir. Ayrıntı: Infrastructure §6 ve Quality §5. |
+| **C. React Native / Expo** | `expo` / `react-native` bağımlılığı var | CSP, DOM, `nuqs` ve web `localStorage` maddeleri | Skill içindeki React Native / Expo maddeleri |
+
+* Profilde veya projede olmayan bir bağımlılığı (ör. statik projeye BFF, web projesine FlashList, kurulu olmayan bir durum/test kütüphanesi) kullanıcıya sormadan ekleme.
+* Kontrol listelerinde yalnızca projenin profiline ait maddeler işaretlenir; diğerleri "uygulanamaz" olarak not edilir.
 
 ---
 
