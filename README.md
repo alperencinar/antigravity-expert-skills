@@ -1,6 +1,6 @@
 # Antigravity Expert Skills
 
-A premium suite of **27 custom agent skills** organized into dedicated category domains designed to automate and guide product development, UI/UX design, mobile growth, game engineering, and software architecture workflows inside Google Antigravity and Claude Code workspace environments.
+A premium suite of **28 custom agent skills** organized into dedicated category domains designed to automate and guide product development, UI/UX design, mobile growth, game engineering, and software architecture workflows inside Google Antigravity and Claude Code workspace environments.
 
 These skills are located under the categorized `skills/` directory and mapped to the standard customization root at `.agents/skills/` and registered via `.agents/skills.json`. This structure enables clean repository organization on GitHub while remaining fully auto-discoverable by agent runtimes.
 
@@ -16,7 +16,7 @@ skills/
 ├── growth-monetization/       #  3 skills: App Store Optimization, Aha! Moment, monetization & growth engines
 ├── design/                    #  2 skills: Staff UI/UX design systems, craft audits & anti-AI-slop gates
 ├── game-development/         #  5 skills: 3D assets, Unity mobile architecture & game UI/UX
-├── software-engineering/      #  5 skills: Clean backend/frontend architecture, tech stack & agent meta-tooling
+├── software-engineering/      #  6 skills: Clean backend/frontend architecture, test gating, tech stack & agent meta-tooling
 └── frontend-engineering/      #  4 skills: Specialized frontend ideation, research & architecture suite
 ```
 
@@ -90,6 +90,7 @@ graph TD
 |---|---|---|
 | 🧱 **[product-backend-clean-architecture-development](skills/software-engineering/product-backend-clean-architecture-development)** | Clean Architecture & DDD for Supabase, PostgreSQL 16+, Hono Edge Functions, RLS InitPlan & RFC 9440 idempotency. | `develop backend feature`, `write supabase edge function`, `create postgres rls policy` |
 | 💻 **[product-frontend-clean-architecture-development](skills/software-engineering/product-frontend-clean-architecture-development)** | Write modular, clean, and scalable frontend code adhering to Clean Architecture principles. | `develop frontend screen`, `clean architecture component`, `modular structure` |
+| 🚦 **[product-test-gated-development](skills/software-engineering/product-test-gated-development)** | Verification gate for AI coding agents: per-task test mode, hash-locked acceptance tests, stop-and-ask on spec conflicts, Claude Code hooks & CI enforcement. | `test gated development`, `red green tdd`, `lock acceptance tests` |
 | ⚙️ **[product-selecting-development-technology](skills/software-engineering/product-selecting-development-technology)** | Standalone developer/architect utility to select technology stack components and frameworks. | `tech stack`, `ADR`, `database selection` |
 | 🤖 **[product-sub-agent-creator](skills/software-engineering/product-sub-agent-creator)** | Decompose complex features and refactorings across coordinated parallel subagents. | `subagent orchestration`, `parallel agents`, `task division` |
 | 🔧 **[product-antigravity-skill-activate](skills/software-engineering/product-antigravity-skill-activate)** | Meta-skill to configure, register, and activate custom skills in Antigravity. | `activate skill`, `configure skill`, `register skill` |
